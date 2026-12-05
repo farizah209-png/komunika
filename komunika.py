@@ -1,738 +1,197 @@
-
 import streamlit as st
 from gtts import gTTS
-from io import BytesIO
 import json
 import os
-from html import escape
+import base64
 
-# ==========================================
-# 1. PENGATURAN
-# ==========================================
+st.set_page_config(page_title="KOMUNIKA!", page_icon="💬", layout="centered")
 
-st.set_page_config(
-    page_title="KOMUNIKA",
-    page_icon="💬",
-    layout="wide"
-)
-
-FILE_FAVORIT = "favorit.json"
-
-# ==========================================
-# 2. DATA KATEGORI DAN PESAN
-# ==========================================
-
-data = {
-    "🆘 Darurat": [
-        "Tolong saya!",
-        "Saya membutuhkan bantuan sekarang!",
-        "Saya dalam keadaan darurat!",
-        "Tolong panggil keluarga saya!",
-        "Tolong hubungi ambulans!",
-        "Saya merasa tidak aman!",
-        "Saya tersesat!",
-        "Tolong hubungi polisi!",
-        "Saya sulit bernapas!"
-    ],
-
-    "🚌 Transportasi": [
-        "Di mana halte terdekat?",
-        "Di mana stasiun kereta?",
-        "Berapa ongkos ke tempat ini?",
-        "Saya ingin turun di sini.",
-        "Apakah tempat ini masih jauh?",
-        "Tolong beri tahu saya jika sudah sampai.",
-        "Apakah kendaraan ini menuju pusat kota?",
-        "Bisa bantu saya memesan ojek online?"
-    ],
-
-    "🛍️ Belanja & Memesan": [
-        "Berapa harga barang ini?",
-        "Apakah ada ukuran yang lebih besar?",
-        "Apakah ada warna lain?",
-        "Saya ingin membeli ini.",
-        "Apakah bisa membayar dengan QRIS?",
-        "Apakah bisa membayar tunai?",
-        "Apakah ada diskon?",
-        "Bisa minta struk pembelian?"
-    ],
-
-    "🍽️ Makanan & Minuman": [
-        "Saya ingin memesan makanan.",
-        "Bisa minta menu?",
-        "Berapa harga makanan ini?",
-        "Saya ingin air putih.",
-        "Saya tidak makan pedas.",
-        "Saya alergi makanan tertentu.",
-        "Bisa dibungkus?",
-        "Saya ingin membayar."
-    ],
-
-    "🏥 Kesehatan": [
-        "Saya merasa sakit.",
-        "Kepala saya sakit.",
-        "Perut saya sakit.",
-        "Saya merasa pusing.",
-        "Saya membutuhkan dokter.",
-        "Saya membutuhkan obat.",
-        "Saya sulit bernapas.",
-        "Saya memiliki alergi."
-    ],
-
-    "🚻 Kebutuhan Pribadi": [
-        "Saya ingin ke toilet.",
-        "Saya ingin minum.",
-        "Saya ingin makan.",
-        "Saya ingin beristirahat.",
-        "Saya merasa kedinginan.",
-        "Saya merasa kepanasan.",
-        "Saya ingin duduk.",
-        "Saya ingin pulang."
-    ],
-
-    "💭 Perasaan": [
-        "Saya sedang senang.",
-        "Saya merasa sedih.",
-        "Saya sedang takut.",
-        "Saya merasa marah.",
-        "Saya merasa tidak nyaman.",
-        "Saya merasa gugup.",
-        "Saya membutuhkan waktu sendiri.",
-        "Saya ingin ditemani."
-    ],
-
-    "👥 Percakapan": [
-        "Halo, apa kabar?",
-        "Senang bertemu denganmu.",
-        "Terima kasih sudah membantu.",
-        "Maaf, saya tidak bisa berbicara.",
-        "Saya menggunakan aplikasi untuk berkomunikasi.",
-        "Mohon bicara perlahan.",
-        "Tolong tunggu sebentar.",
-        "Bisa tuliskan pertanyaannya?"
-    ],
-
-    "📍 Bertanya & Informasi": [
-        "Permisi, di mana lokasi ini?",
-        "Bagaimana cara menuju tempat ini?",
-        "Apakah tempat ini dekat?",
-        "Di mana toilet umum?",
-        "Di mana pintu keluar?",
-        "Di mana tempat parkir?",
-        "Jam berapa tempat ini tutup?",
-        "Bisa tunjukkan arah di peta?"
-    ]
-}
-
-# ==========================================
-# 3. TEMPLATE KALIMAT
-# ==========================================
-
-template = {
-    "🚌 Transportasi": (
-        "Nama tujuan",
-        "Contoh: Stasiun Gubeng",
-        "Saya ingin pergi ke {}."
-    ),
-
-    "🛍️ Belanja & Memesan": (
-        "Nama barang",
-        "Contoh: Sepatu",
-        "Berapa harga {}?"
-    ),
-
-    "🍽️ Makanan & Minuman": (
-        "Nama makanan",
-        "Contoh: Nasi goreng",
-        "Saya ingin memesan {}."
-    ),
-
-    "📍 Bertanya & Informasi": (
-        "Nama tempat",
-        "Contoh: Rumah sakit",
-        "Permisi, di mana {}?"
-    )
-}
-
-# ==========================================
-# 4. DESAIN WEBSITE
-# ==========================================
+# BAGIAN A: TAMPILAN SAJA - BUKAN LOGIKA
 
 st.markdown("""
 <style>
-
-.stApp {
-    background:
-        radial-gradient(circle at 5% 5%, #743BC8 0%, transparent 30%),
-        radial-gradient(circle at 95% 15%, #F04E83 0%, transparent 25%),
-        linear-gradient(135deg, #211238, #30204D, #211B3B);
-    color: white;
+header[data-testid="stHeader"] { display: none !important; }
+.stApp { background-color: #FFFBF2 !important; }
+.block-container { max-width: 430px !important; padding-top: 10px !important; padding-bottom: 10px !important; }
+div.stButton > button {
+    border-radius: 18px !important;
+    min-height: 52px !important;
+    font-weight: 800 !important;
+    font-size: 15px !important;
+    border: 2px solid #4C1D95 !important;
+    background: white !important;
+    color: #2E1065 !important;
 }
-
-.main .block-container {
-    max-width: 950px;
-    padding: 1rem 1.2rem 2rem;
+div.stButton > button[kind="primary"] {
+    background: linear-gradient(90deg, #6D28D9, #A855F7, #FB923C) !important;
+    border: none !important;
 }
-
-h1, h2, h3, p, label {
-    color: white;
+div.stButton > button[kind="primary"] p { color: white !important; }
+div.stButton > button p { color: #2E1065 !important; }
+div[data-baseweb="input"] > div {
+    border: 2px dashed #CBD5E1 !important;
+    border-radius: 16px !important;
+    background: white !important;
 }
-
-.hero {
-    background: linear-gradient(120deg, #7138CE, #A447D5, #E74F91);
-    padding: 25px;
-    border-radius: 23px;
-    margin-bottom: 18px;
-    box-shadow: 0 8px 25px #00000044;
-}
-
-.hero h1 {
-    color: white;
-    font-size: 40px;
-}
-
-.hero p {
-    color: #FFF0FF;
-}
-
-.info-card {
-    padding: 15px;
-    border-radius: 17px;
-    text-align: center;
-    min-height: 115px;
-    margin-bottom: 10px;
-    color: #25143F;
-}
-
-.info-card h2 {
-    color: #25143F;
-    margin: 0;
-}
-
-.info-card p {
-    color: #25143F;
-    font-weight: bold;
-}
-
-.pink { background: #F47EB2; }
-.yellow { background: #FFB83F; }
-.green { background: #13B9A6; }
-.blue { background: #558BEA; }
-
-.stButton button {
-    width: 100%;
-    min-height: 58px;
-    border-radius: 15px;
-    border: 2px solid #FFFFFF55;
-    background: white;
-    color: #30204D;
-    font-weight: bold;
-    font-size: 14px;
-}
-
-.stButton button p {
-    color: #30204D !important;
-    font-weight: bold !important;
-}
-
-.stButton button:hover {
-    border-color: #FFCB57;
-    background: #FFF0C7;
-}
-
-.st-key-start button {
-    background: linear-gradient(90deg, #F04E83, #7138CE) !important;
-    border: 2px solid white !important;
-    min-height: 65px !important;
-}
-
-.st-key-start button p {
-    color: white !important;
-    font-size: 20px !important;
-}
-
-.st-key-menu_darurat button {
-    background: #F04E67 !important;
-}
-
-.st-key-menu_darurat button p {
-    color: white !important;
-}
-
-.st-key-cat_0 button { background: #FFB83F; }
-.st-key-cat_1 button { background: #13B9A6; }
-.st-key-cat_2 button { background: #F47EB2; }
-.st-key-cat_3 button { background: #558BEA; }
-.st-key-cat_4 button { background: #9D77E9; }
-.st-key-cat_5 button { background: #FF825C; }
-.st-key-cat_6 button { background: #8D9DF5; }
-.st-key-cat_7 button { background: #E88BC7; }
-
-.st-key-back_menu button {
-    background: #FFB83F !important;
-    color: #30204D !important;
-    border: 2px solid white !important;
-}
-
-.st-key-back_menu button p {
-    color: #30204D !important;
-}
-
-.selected-message {
-    background: linear-gradient(120deg, #FFE17A, #FFB3D1);
-    padding: 18px;
-    border-radius: 18px;
-    margin: 12px 0;
-}
-
-.selected-message p {
-    color: #30204D;
-    font-size: 22px;
-    font-weight: bold;
-}
-
-.emergency {
-    background: linear-gradient(120deg, #F04E67, #FF815F);
-    padding: 18px;
-    border-radius: 18px;
-    margin-bottom: 15px;
-}
-
-.emergency h2, .emergency p {
-    color: white;
-}
-
-.note {
-    background: #FFFFFF20;
-    border: 1px solid #FFFFFF35;
-    border-radius: 13px;
-    padding: 12px;
-    margin: 10px 0;
-    color: white;
-}
-
-.footer {
-    text-align: center;
-    color: #E3CFFB;
-    padding: 20px 5px;
-}
-
-.stTextInput input, .stTextArea textarea {
-    background: white;
-    color: #30204D;
-    border-radius: 12px;
-}
-
 </style>
 """, unsafe_allow_html=True)
 
-# ==========================================
-# 5. SISTEM FAVORIT
-# ==========================================
+# BAGIAN B: LOGIKA BASIC 
 
-def baca_favorit():
-    if os.path.exists(FILE_FAVORIT):
-        try:
-            with open(FILE_FAVORIT, "r", encoding="utf-8") as file:
-                hasil = json.load(file)
-                return hasil if isinstance(hasil, list) else []
-        except (json.JSONDecodeError, OSError):
-            return []
-    return []
-
-
-def simpan_favorit():
-    with open(FILE_FAVORIT, "w", encoding="utf-8") as file:
-        json.dump(
-            st.session_state.favorit,
-            file,
-            ensure_ascii=False,
-            indent=4
-        )
-
-
-# ==========================================
-# 6. SESSION STATE
-# ==========================================
-
-if "halaman" not in st.session_state:
-    st.session_state.halaman = "beranda"
-
-if "pesan" not in st.session_state:
-    st.session_state.pesan = ""
-
-if "audio" not in st.session_state:
-    st.session_state.audio = None
-
-if "error" not in st.session_state:
-    st.session_state.error = ""
-
-if "favorit" not in st.session_state:
-    st.session_state.favorit = baca_favorit()
-
-
-# ==========================================
-# 7. FUNGSI SUARA
-# ==========================================
-
-def pilih_pesan(teks):
-    st.session_state.pesan = teks
-    st.session_state.audio = None
-    st.session_state.error = ""
-
+# --- 1. FAVORIT, DISIMPAN DI JSON ---
+FILE = "favorit.json"
+DEFAULT = [
+    "Aku lapar, ingin mencari makan.",
+    "Aku mau ke toilet, di mana letak toilet?",
+    "Halo, maaf saya tunawicara. Mohon dengarkan suara ini."
+]
+if os.path.exists(FILE):
     try:
-        audio = BytesIO()
-        suara = gTTS(text=teks, lang="id")
-        suara.write_to_fp(audio)
-        st.session_state.audio = audio.getvalue()
+        with open(FILE, "r") as f:
+            favorit = json.load(f)
+    except:
+        favorit = DEFAULT
+else:
+    favorit = DEFAULT
+    with open(FILE, "w") as f:
+        json.dump(favorit, f)
 
-    except Exception:
-        st.session_state.error = (
-            "Suara gagal dibuat. Periksa koneksi internet."
-        )
+def simpan(data):
+    with open(FILE, "w") as f:
+        json.dump(data, f)
 
-
-# ==========================================
-# 8. TAMPILKAN PESAN TERPILIH
-# ==========================================
-
-def tampilkan_pesan():
-
-    pesan = st.session_state.pesan
-
-    if not pesan:
-        return
-
-    st.markdown(
-        f"""
-        <div class="selected-message">
-            <b>💬 PESAN YANG DIPILIH</b>
-            <p>{escape(pesan)}</p>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
-
-    if st.session_state.audio:
-        st.caption("🔊 Dengarkan pesanmu")
-        st.audio(
-            st.session_state.audio,
-            format="audio/mp3",
-            autoplay=True
-        )
-
-    elif st.session_state.error:
-        st.error(st.session_state.error)
-
-    col1, col2 = st.columns(2)
-
-    with col1:
-        if st.button("⭐ Simpan Favorit", key="save_fav"):
-            if pesan not in st.session_state.favorit:
-                st.session_state.favorit.append(pesan)
-                simpan_favorit()
-                st.success("Pesan berhasil disimpan!")
-            else:
-                st.info("Pesan sudah ada di favorit.")
-
-    with col2:
-        if st.button("🗑️ Hapus Pesan", key="clear_msg"):
-            st.session_state.pesan = ""
-            st.session_state.audio = None
-            st.rerun()
-
-
-# ==========================================
-# 9. FUNGSI TOMBOL KEMBALI
-# ==========================================
-
-def tombol_kembali():
-
-    if st.button("⬅️ KEMBALI KE MENU", key="back_menu"):
-        st.session_state.halaman = "menu"
-        st.session_state.pesan = ""
-        st.session_state.audio = None
-        st.rerun()
-
-
-# ==========================================
-# 10. HALAMAN BERANDA
-# ==========================================
-
-if st.session_state.halaman == "beranda":
-
-    st.markdown("""
-    <div class="hero">
-        <h1>💬 KOMUNIKA</h1>
-        <h2>Hai, teman! 👋</h2>
-        <h2 style="color:#FFE17A">
-            Ayo sampaikan pesanmu!
-        </h2>
-        <p>
-            Cara mudah berkomunikasi kapan pun
-            kamu membutuhkan.
-        </p>
-        <h1 style="text-align:right">🗣️ 💬 ✨ 🌈</h1>
+# --- 2. SUARA, LANGSUNG KEPUTER SENDIRI ---
+def suara(teks):
+    st.markdown(f"""
+    <div style="background: linear-gradient(135deg,#4C1D95,#7C3AED); padding:14px; border-radius:16px; text-align:center; margin:8px 0;">
+        <p style="color:#DDD6FE; margin:0; font-size:13px;">🔊 Sedang Mengucapkan:</p>
+        <h3 style="color:white; margin:6px 0 0 0; font-size:18px;">"{teks}"</h3>
     </div>
     """, unsafe_allow_html=True)
-
-    st.markdown(
-        "<h3 style='text-align:center'>"
-        "✨ Apa yang bisa dilakukan KOMUNIKA?</h3>",
-        unsafe_allow_html=True
-    )
-
-    col1, col2 = st.columns(2)
-
-    with col1:
-        st.markdown("""
-        <div class="info-card pink">
-            <h2>🔊</h2>
-            <p>Suara Otomatis</p>
-            Pesanmu bisa dibacakan.
-        </div>
-        <div class="info-card yellow">
-            <h2>✍️</h2>
-            <p>Pesan Sendiri</p>
-            Tulis kalimatmu sendiri.
-        </div>
-        """, unsafe_allow_html=True)
-
-    with col2:
-        st.markdown("""
-        <div class="info-card green">
-            <h2>⭐</h2>
-            <p>Pesan Favorit</p>
-            Simpan kalimat penting.
-        </div>
-        <div class="info-card blue">
-            <h2>🆘</h2>
-            <p>Bantuan Darurat</p>
-            Temukan pesan pertolongan.
-        </div>
-        """, unsafe_allow_html=True)
-
-    st.markdown(
-        "<div class='note' style='text-align:center'>"
-        "💜 Setiap orang berhak untuk didengar."
-        "</div>",
-        unsafe_allow_html=True
-    )
-
-    if st.button("🚀 MULAI SEKARANG", key="start"):
-        st.session_state.halaman = "menu"
-        st.rerun()
-
-
-# ==========================================
-# 11. HALAMAN MENU UTAMA
-# ==========================================
-
-elif st.session_state.halaman == "menu":
-
-    st.markdown("""
-    <div class="hero">
-        <h1>💬 KOMUNIKA</h1>
-        <h3>Apa yang ingin kamu sampaikan?</h3>
-        <p>Pilih kategori komunikasi di bawah ini ✨</p>
-    </div>
+    tts = gTTS(text=teks, lang="id")
+    tts.save("suara.mp3")
+    with open("suara.mp3", "rb") as f:
+        b64 = base64.b64encode(f.read()).decode()
+    st.markdown(f"""
+    <audio autoplay="true" style="width:100%; margin-top:6px;" controls>
+        <source src="data:audio/mp3;base64,{b64}" type="audio/mp3">
+    </audio>
     """, unsafe_allow_html=True)
 
-    if st.button("🏠 KEMBALI KE BERANDA", key="go_home"):
-        st.session_state.halaman = "beranda"
-        st.rerun()
+# --- 3. DATA KALIMAT
+kategori = {
+    "🚨 Keadaan Darurat": {"warna": "#EF4444", "kalimat": ["TOLONG! Saya tunawicara dan sedang dalam keadaan darurat.", "Tolong panggilkan ambulans atau bawa saya ke rumah sakit.", "Tolong hubungi nomor darurat keluarga di ponsel saya."]},
+    "🚌 Transportasi": {"warna": "#2563EB", "kalimat": ["Permisi, apakah angkutan ini menuju ke arah ini?", "Tolong turunkan saya di titik lokasi peta ini.", "Berapa ongkos perjalanan sampai ke tujuan?"]},
+    "🍔 Makanan & Minuman": {"warna": "#F97316", "kalimat": ["Aku lapar, permisi saya mau pesan makanan ini.", "Saya haus, minta tolong air mineral satu.", "Tolong masakannya jangan pedas."]},
+    "🏥 Kesehatan": {"warna": "#14B8A6", "kalimat": ["Dokter, saya tunawicara. Saya ingin menjelaskan keluhan sakit.", "Kepala saya terasa sangat pusing.", "Saya memiliki alergi terhadap obat tertentu."]},
+    "💬 Percakapan": {"warna": "#8B5CF6", "kalimat": ["Halo, maaf saya tidak bisa berbicara. Mohon dengarkan suara ini.", "Boleh minta tolong tulis jawaban Anda di catatan HP saya?", "Aku mau ke toilet, permisi di mana letak toilet?"]},
+    "🙏 Umum & Bantuan": {"warna": "#A855F7", "kalimat": ["Permisi, boleh minta tolong sebentar?", "Mohon maaf, bisa tolong ulangi ucapan Anda lebih pelan?", "Tolong bantu pesankan saya ojek atau taksi."]},
+}
 
+if "hal" not in st.session_state:
+    st.session_state.hal = "awal"
+if "kat" not in st.session_state:
+    st.session_state.kat = ""
+
+# --- HALAMAN 1: AWAL ---
+if st.session_state.hal == "awal":
     st.markdown("""
-    <div class="emergency">
-        <h2>🆘 BUTUH BANTUAN SEGERA?</h2>
-        <p>Pilih pesan darurat untuk meminta pertolongan.</p>
+    <div style="background: linear-gradient(135deg, #4C1D95 0%, #7C3AED 45%, #F97316 100%); padding: 22px 18px 18px 18px; border-radius: 24px; text-align:center; margin-bottom: 14px; box-shadow: 0 10px 25px rgba(124,58,237,0.3);">
+        <div style="background: rgba(255,255,255,0.2); display:inline-block; padding: 6px 14px; border-radius: 20px; color:white; font-size:11px; font-weight:700;">✨ APLIKASI KOMUNIKASI ALTERNATIF</div>
+        <h1 style="color:white; font-size:40px; margin:10px 0 2px 0;">KOMUNIKA!</h1>
+        <p style="color:#E9D5FF; margin:0; font-size:14px;">Suaramu, Tanpa Harus Berbicara</p>
+        <div style="font-size:58px; margin: 12px 0 4px 0;">🗣️💬✨</div>
+        <p style="color:white; margin:0; font-size:15px; font-weight:700;">Keterbatasan bicara<br>bukanlah penghalang</p>
+        <p style="color:#DDD6FE; margin:8px 0 0 0; font-size:12px;">Tulis → Tekan → Suara langsung berbunyi.<br>Bantu tunawicara berkomunikasi dengan siapa pun.</p>
     </div>
+    <div style="display:flex; gap:8px; margin-bottom:14px; text-align:center;">
+        <div style="flex:1; background:white; border-radius:14px; padding:10px 4px;"><div style="font-size:20px; font-weight:800; color:#6D28D9;">6</div><div style="font-size:11px; color:#64748B;">Kategori</div></div>
+        <div style="flex:1; background:white; border-radius:14px; padding:10px 4px;"><div style="font-size:20px; font-weight:800; color:#F97316;">18+</div><div style="font-size:11px; color:#64748B;">Kalimat Siap</div></div>
+        <div style="flex:1; background:white; border-radius:14px; padding:10px 4px;"><div style="font-size:20px; font-weight:800; color:#059669;">1 Klik</div><div style="font-size:11px; color:#64748B;">Langsung Bunyi</div></div>
+    </div>
+    <h3 style="color:#1E1B4B; font-size:18px; margin:0 0 8px 0;">Kenapa KOMUNIKA?</h3>
+    <div style="background:white; border-left: 5px solid #3B82F6; padding:13px 14px; border-radius:14px; margin-bottom:9px; display:flex; gap:12px; align-items:center;"><div style="background:#DBEAFE; width:44px; height:44px; min-width:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:22px;">▶</div><div><h4 style="color:#1E3A8A; margin:0;">Kalimat Instan</h4><p style="color:#64748B; margin:2px 0 0 0; font-size:13px;">Darurat, makan, sehat, jalan — tinggal tekan, langsung ngomong</p></div></div>
+    <div style="background:white; border-left: 5px solid #10B981; padding:13px 14px; border-radius:14px; margin-bottom:9px; display:flex; gap:12px; align-items:center;"><div style="background:#D1FAE5; width:44px; height:44px; min-width:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:22px;">✎</div><div><h4 style="color:#065F46; margin:0;">Tulis Bebas</h4><p style="color:#64748B; margin:2px 0 0 0; font-size:13px;">Mau ngomong apa aja? Ketik sendiri, langsung jadi suara</p></div></div>
+    <div style="background:white; border-left: 5px solid #EC4899; padding:13px 14px; border-radius:14px; margin-bottom:9px; display:flex; gap:12px; align-items:center;"><div style="background:#FCE7F3; width:44px; height:44px; min-width:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:22px;">★</div><div><h4 style="color:#9D174D; margin:0;">Pesan Favorit</h4><p style="color:#64748B; margin:2px 0 0 0; font-size:13px;">Simpan kalimat yang paling sering dipakai, biar cepet</p></div></div>
+    <div style="background:#FFFBEB; border: 1.5px dashed #F59E0B; padding:13px 14px; border-radius:14px; margin-bottom:14px;"><h4 style="color:#92400E; margin:0 0 6px 0;">🪄 Cara Pakainya Gampang:</h4><p style="color:#78350F; margin:0; font-size:13px;">1. Pencet <b>Ayo Mulai</b><br>2. Pilih kategori / ketik pesanmu<br>3. Tekan kalimatnya → Suara langsung bunyi!</p></div>
     """, unsafe_allow_html=True)
-
-    if st.button("🆘 BUKA MENU DARURAT", key="menu_darurat"):
-        st.session_state.halaman = "🆘 Darurat"
-        st.session_state.pesan = ""
+    if st.button("Ayo Mulai Berkomunikasi  →", type="primary", use_container_width=True):
+        st.session_state.hal = "menu"
         st.rerun()
+    st.markdown('<p style="text-align:center; color:#94A3B8; font-size:11px; margin-top:8px;">Dibuat untuk membantu teman-teman tunawicara 💜</p>', unsafe_allow_html=True)
 
-    st.subheader("🌈 Kategori Komunikasi")
+# --- HALAMAN 2: MENU UTAMA ---
+elif st.session_state.hal == "menu":
+    st.markdown('<h2 style="color:#2E1065; font-size:24px; margin:0 0 8px 0;">Ketik pesan yang ingin<br>disampaikan</h2>', unsafe_allow_html=True)
+    pesan = st.text_input("pesan", placeholder="Contoh: Aku ingin minum air putih... ✏️", label_visibility="collapsed")
 
-    kategori = [
-        "🚌 Transportasi",
-        "🛍️ Belanja & Memesan",
-        "🍽️ Makanan & Minuman",
-        "🏥 Kesehatan",
-        "🚻 Kebutuhan Pribadi",
-        "💭 Perasaan",
-        "👥 Percakapan",
-        "📍 Bertanya & Informasi"
-    ]
+    c1, c2 = st.columns(2)
+    with c1:
+        tombol_suara = st.button("🔊 Ubah ke Suara", type="primary", use_container_width=True)
+    with c2:
+        tombol_simpan = st.button("⭐ Simpan ke Favorit", use_container_width=True)
 
-    kolom = st.columns(2)
-
-    for i, nama in enumerate(kategori):
-        with kolom[i % 2]:
-            if st.button(nama, key=f"cat_{i}"):
-                st.session_state.halaman = nama
-                st.session_state.pesan = ""
-                st.session_state.audio = None
-                st.rerun()
-
-    col1, col2 = st.columns(2)
-
-    with col1:
-        if st.button("✍️ PESAN SENDIRI", key="custom_menu"):
-            st.session_state.halaman = "Pesan Sendiri"
-            st.session_state.pesan = ""
-            st.rerun()
-
-    with col2:
-        if st.button("⭐ PESAN FAVORIT", key="favorite_menu"):
-            st.session_state.halaman = "Pesan Favorit"
-            st.session_state.pesan = ""
-            st.rerun()
-
-
-# ==========================================
-# 12. HALAMAN PILIHAN KATEGORI
-# ==========================================
-
-elif st.session_state.halaman in data:
-
-    halaman = st.session_state.halaman
-
-    # TOMBOL KEMBALI SELALU DI ATAS
-    tombol_kembali()
-
-    st.markdown("---")
-
-    if halaman == "🆘 Darurat":
-        st.markdown("""
-        <div class="emergency">
-            <h2>🆘 PESAN DARURAT</h2>
-            <p>Pilih pesan yang sesuai dengan keadaanmu.</p>
-        </div>
-        """, unsafe_allow_html=True)
-    else:
-        st.markdown(
-            f"""
-            <div class="hero">
-                <h1>{escape(halaman)}</h1>
-                <p>Pilih kalimat yang ingin kamu sampaikan.</p>
-            </div>
-            """,
-            unsafe_allow_html=True
-        )
-
-    # PILIHAN KALIMAT LANGSUNG MUNCUL
-    kolom = st.columns(2)
-
-    for i, teks in enumerate(data[halaman]):
-        with kolom[i % 2]:
-            if st.button(teks, key=f"phrase_{i}"):
-                pilih_pesan(teks)
-                st.rerun()
-
-    # TEMPLATE KALIMAT ISIAN
-    if halaman in template:
-
-        st.markdown("---")
-        st.subheader("✍️ Buat Kalimat Sendiri")
-
-        label, contoh, pola = template[halaman]
-
-        isi = st.text_input(
-            label,
-            placeholder=contoh,
-            key=f"input_{halaman}"
-        )
-
-        if st.button("Buat Kalimat", key="make_template"):
-            if isi.strip():
-                pilih_pesan(pola.format(isi.strip()))
-                st.rerun()
-            else:
-                st.warning("Isi terlebih dahulu.")
-
-    tampilkan_pesan()
-
-
-# ==========================================
-# 13. HALAMAN PESAN SENDIRI
-# ==========================================
-
-elif st.session_state.halaman == "Pesan Sendiri":
-
-    tombol_kembali()
-
-    st.markdown("""
-    <div class="hero">
-        <h1>✍️ Pesan Sendiri</h1>
-        <p>Tulis pesan yang ingin kamu sampaikan.</p>
-    </div>
-    """, unsafe_allow_html=True)
-
-    teks_baru = st.text_area(
-        "Tuliskan pesanmu:",
-        placeholder="Contoh: Saya ingin bertemu ibu.",
-        height=120
-    )
-
-    if st.button("🔊 Sampaikan Pesan", key="speak_custom"):
-        if teks_baru.strip():
-            pilih_pesan(teks_baru.strip())
-            st.rerun()
+    if tombol_suara:
+        if pesan.strip():
+            suara(pesan.strip())
         else:
-            st.warning("Tulis pesan terlebih dahulu.")
+            st.warning("Ketik dulu pesannya")
+    if tombol_simpan:
+        if pesan.strip() and pesan.strip() not in favorit:
+            favorit.append(pesan.strip())
+            simpan(favorit)
+            st.success("Tersimpan!")
+            st.rerun()
 
-    tampilkan_pesan()
+    st.markdown('<h3 style="text-align:center; color:#2E1065; margin:14px 0 8px 0;">Kategori Pesan</h3>', unsafe_allow_html=True)
+    daftar = list(kategori.keys())
+    for i in range(0, len(daftar), 2):
+        kol = st.columns(2)
+        for j in range(2):
+            if i + j < len(daftar):
+                nama = daftar[i + j]
+                warna = kategori[nama]["warna"]
+                with kol[j]:
+                    st.markdown(f"""<div style="background:{warna}; padding:13px 10px; border-radius:16px; text-align:center; margin-bottom:6px;"><b style="color:white; font-size:13px;">{nama}</b></div>""", unsafe_allow_html=True)
+                    if st.button("Pilih ➜", key=f"kat_{i+j}", use_container_width=True):
+                        st.session_state.kat = nama
+                        st.session_state.hal = "isi"
+                        st.rerun()
 
+    st.markdown('<h3 style="text-align:center; color:#2E1065; margin:14px 0 8px 0;">Pesan Favorit ✨</h3>', unsafe_allow_html=True)
+    for idx, fav in enumerate(favorit):
+        k1, k2 = st.columns([5, 1])
+        with k1:
+            if st.button(f"🔊  {fav}", key=f"f_{idx}", use_container_width=True):
+                suara(fav)
+        with k2:
+            if st.button("🗑️", key=f"h_{idx}"):
+                favorit.remove(fav)
+                simpan(favorit)
+                st.rerun()
 
-# ==========================================
-# 14. HALAMAN PESAN FAVORIT
-# ==========================================
+    if st.button("⬅️ Kembali", use_container_width=True):
+        st.session_state.hal = "awal"
+        st.rerun()
 
-elif st.session_state.halaman == "Pesan Favorit":
+# --- HALAMAN 3: ISI KATEGORI ---
+elif st.session_state.hal == "isi":
+    kat = st.session_state.kat
+    warna_h = kategori[kat]["warna"]
+    st.markdown(f"""<div style="background:{warna_h}; padding:16px; border-radius:16px; margin-bottom:12px;"><h2 style="color:white; margin:0;">{kat}</h2><p style="color:white; margin:4px 0 0 0; font-size:13px;">Tekan kalimat untuk membunyikan suara</p></div>""", unsafe_allow_html=True)
 
-    tombol_kembali()
+    for idx, kal in enumerate(kategori[kat]["kalimat"]):
+        k1, k2 = st.columns([5, 1])
+        with k1:
+            if st.button(f"🔊 {kal}", key=f"k_{idx}", use_container_width=True):
+                suara(kal)
+        with k2:
+            if st.button("⭐", key=f"b_{idx}"):
+                if kal not in favorit:
+                    favorit.append(kal)
+                    simpan(favorit)
+                    st.success("Tersimpan!")
 
-    st.markdown("""
-    <div class="hero">
-        <h1>⭐ Pesan Favorit</h1>
-        <p>Kalimat yang sudah kamu simpan.</p>
-    </div>
-    """, unsafe_allow_html=True)
-
-    if st.session_state.favorit:
-
-        for i, teks in enumerate(st.session_state.favorit):
-
-            col1, col2 = st.columns([4, 1])
-
-            with col1:
-                if st.button(teks, key=f"favorite_{i}"):
-                    pilih_pesan(teks)
-                    st.rerun()
-
-            with col2:
-                if st.button("❌", key=f"delete_fav_{i}"):
-                    st.session_state.favorit.pop(i)
-                    simpan_favorit()
-                    st.rerun()
-
-        tampilkan_pesan()
-
-    else:
-        st.info("Belum ada pesan favorit.")
-
-
-# ==========================================
-# 15. FOOTER
-# ==========================================
-
-st.markdown("""
-<div class="footer">
-    <h3>💜 KOMUNIKA</h3>
-    <b>Setiap suara memiliki arti.</b><br>
-    Setiap pesan layak didengar.
-</div>
-""", unsafe_allow_html=True)
+    if st.button("⬅️ Kembali ke Menu Utama", type="primary", use_container_width=True):
+        st.session_state.hal = "menu"
+        st.rerun()
